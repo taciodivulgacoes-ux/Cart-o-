@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestão Financeira Completa</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); padding: 20px; }
+        .dashboard-container { max-width: 900px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; }
+        button { padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-add { background: var(--accent); color: white; width: 100%; }
+        .btn-rel { background: #27ae60; color: white; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; text-align: left; }
+        .btn-del { background: #e74c3c; color: white; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        #relatorio-output { margin-top: 15px; padding: 15px; background: #e8f8f5; border-radius: 6px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header><h1>📊 Gestão Financeira</h1></header>
+    
+    <div class="card">
+        <h3>Novo Lançamento</h3>
+        <div class="input-grid">
+            <input type="text" id="nome" placeholder="Pessoa">
+            <input type="text" id="banco" placeholder="Banco">
+            <input type="number" id="valor" placeholder="Valor (R$)">
+        </div>
+        <button class="btn-add" onclick="adicionarLinha()">Adicionar Lançamento</button>
+    </div>
+
+    <div class="card">
+        <h3>Lançamentos</h3>
+        <table id="tabela-financeira">
+            <thead><tr><th>Pessoa</th><th>Data</th><th>Banco</th><th>Valor</th><th>Ação</th></tr></thead>
+            <tbody id="corpo-tabela"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3>Relatório Individual</h3>
+        <input type="text" id="buscaNome" placeholder="Digite o nome para o relatório">
+        <button class="btn-rel" onclick="gerarRelatorio()">Gerar Relatório</button>
+        <div id="relatorio-output"></div>
+    </div>
+</div>
+
+<script>
+    // Carrega os dados ao abrir
+    window.onload = () => {
+        document.getElementById('corpo-tabela').innerHTML = localStorage.getItem('financeiroApp') || '';
+    };
+
+    function salvar() {
+        localStorage.setItem('financeiroApp', document.getElementById('corpo-tabela').innerHTML);
+    }
+
+    function adicionarLinha() {
+        const nome = document.getElementById('nome').value;
+        const banco = document.getElementById('banco').value;
+        const valor = document.getElementById('valor').value;
+
+        if (!nome || !valor) return alert("Preencha Nome e Valor!");
+
+        const tbody = document.getElementById('corpo-tabela');
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td contenteditable="true" onblur="salvar()">${nome}</td>
+            <td>${new Date().toLocaleDateString('pt-BR')}</td>
+            <td contenteditable="true" onblur="salvar()">${banco}</td>
+            <td contenteditable="true" onblur="salvar()">${parseFloat(valor).toFixed(2)}</td>
+            <td><button class="btn-del" onclick="this.parentElement.parentElement.remove(); salvar();">Excluir</button></td>
+        `;
+        tbody.appendChild(row);
+        salvar();
+        document.getElementById('nome').value = ''; 
+        document.getElementById('banco').value = ''; 
+        document.getElementById('valor').value = '';
+    }
+
+    function gerarRelatorio() {
+        const busca = document.getElementById('buscaNome').value.toLowerCase();
+        const output = document.getElementById('relatorio-output');
+        const rows = document.querySelectorAll('#corpo-tabela tr');
+        let total = 0, bancos = {};
+
+        rows.forEach(r => {
+            const nomeLinha = r.cells[0].innerText.toLowerCase();
+            if(nomeLinha === busca) {
+                const valor = parseFloat(r.cells[3].innerText) || 0;
+                const banco = r.cells[2].innerText;
+                total += valor;
+                bancos[banco] = (bancos[banco] || 0) + valor;
+            }
+        });
+
+        if(total > 0) {
+            let html = `<strong>Relatório: ${busca.toUpperCase()}</strong><ul>`;
+            for(let b in bancos) html += `<li>Banco ${b}: R$ ${bancos[b].toFixed(2)}</li>`;
+            html += `</ul><p><strong>Total: R$ ${total.toFixed(2)}</strong></p>`;
+            output.innerHTML = html;
+            output.style.display = 'block';
+        } else {
+            alert("Nenhum dado encontrado para este nome.");
+            output.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
